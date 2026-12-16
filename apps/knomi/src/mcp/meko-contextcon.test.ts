@@ -1,32 +1,41 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
 	CONTEXTCON_PRESET_IDS,
 	createMekoMcpConfigEntry,
 	DEFAULT_MEKO_MCP_URL,
+	exportContextConArtifacts,
+	MEKO_CLIENT_USER_AGENT,
 	MekoHttpMcpClient,
 	runContextConControlExperiment,
 } from "./meko-contextcon.js";
 
 describe("KnoMi Meko ContextCon integration", () => {
-	it("produces a valid managed mcp.json entry for Meko Cloud", () => {
+	it("produces a valid managed mcp.json entry with required Meko headers", () => {
 		const entry = createMekoMcpConfigEntry();
 		expect(entry.url).toBe(DEFAULT_MEKO_MCP_URL);
 		expect(entry.auth).toBe("bearer");
 		expect(entry.bearerTokenEnv).toBe("MEKO_API_KEY");
+		expect(entry.headers?.["User-Agent"]).toBe(MEKO_CLIENT_USER_AGENT);
 		expect(entry.disabled).toBe(false);
 	});
 
-	it("calls Meko JSON-RPC context_search & memory_add and runs 10 paired preset trials", async () => {
-		const evalFile = fileURLToPath(new URL("../../eval/l2-retrieval-v1.json", import.meta.url));
+	it("runs >=10 paired preset trials over mocked Meko HTTP MCP and exports dashboard artifacts", async () => {
+		const evalFile = fileURLToPath(
+			new URL("../../eval/l2-retrieval-v1.json", import.meta.url),
+		);
 		const rawEval = JSON.parse(readFileSync(evalFile, "utf-8")) as {
 			pages: Array<{ path: string }>;
 			queries: Array<{ id: string; query: string; relevantPaths: string[] }>;
 		};
 
 		const storedMemories: Array<{ memory: string; agent_id: string }> = [];
+		const seenHeaders: Array<Record<string, string>> = [];
 		const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+			seenHeaders.push((init?.headers as Record<string, string>) ?? {});
 			const body = JSON.parse(String(init?.body ?? "{}")) as {
 				id: number;
 				params: { name: string; arguments: Record<string, unknown> };
@@ -67,10 +76,18 @@ describe("KnoMi Meko ContextCon integration", () => {
 										agent_id: m.agent_id,
 									})),
 									knowledge_base: [
-										{ id: "kb-1", chunk_text: "Concept evidence chunk", distance: 0.12 },
+										{
+											id: "kb-1",
+											chunk_text: "Concept evidence chunk",
+											distance: 0.12,
+										},
 									],
 								},
-								token_savings: { tokens_sent: 1200, tokens_saved: 8800, baseline: 10000 },
+								token_savings: {
+									tokens_sent: 1200,
+									tokens_saved: 8800,
+									baseline: 10000,
+								},
 							},
 						},
 					},
@@ -80,7 +97,7 @@ describe("KnoMi Meko ContextCon integration", () => {
 		}) as unknown as typeof fetch;
 
 		const client = new MekoHttpMcpClient({
-			bearerToken: "test-token",
+			bearerToken: "mko_tkn_test",
 			fetchFn: mockFetch,
 		});
 
@@ -91,11 +108,32 @@ describe("KnoMi Meko ContextCon integration", () => {
 			mekoClient: client,
 		});
 
+		expect(seenHeaders[0]?.Authorization).toBe("Bearer mko_tkn_test");
+		expect(seenHeaders[0]?.["User-Agent"]).toBe(MEKO_CLIENT_USER_AGENT);
 		expect(summary.runsPerGroup).toBe(10);
 		expect(summary.presets).toEqual(CONTEXTCON_PRESET_IDS);
-		expect(summary.baseline.totalTokens).toBeGreaterThan(summary.mekoShared.totalTokens);
+		expect(summary.perPresetStats.length).toBe(3);
+		expect(summary.baseline.totalTokens).toBeGreaterThan(
+			summary.mekoShared.totalTokens,
+		);
 		expect(summary.mekoShared.savedPct).toBeGreaterThan(75);
 		expect(summary.mekoShared.recallAtK).toBe(1);
-		expect(summary.runs.filter((r) => r.memoryHandoffFrom).length).toBeGreaterThanOrEqual(7);
+		expect(
+			summary.runs.filter((r) => r.memoryHandoffFrom).length,
+		).toBeGreaterThanOrEqual(7);
+
+		const outDir = join(tmpdir(), `contextcon-test-${Date.now()}`);
+		mkdirSync(outDir, { recursive: true });
+		try {
+			const exported = exportContextConArtifacts(summary, outDir);
+			expect(exported.files).toHaveLength(4);
+			for (const file of exported.files) {
+				expect(existsSync(file)).toBe(true);
+			}
+			const html = readFileSync(join(outDir, "index.html"), "utf-8");
+			expect(html).toContain("data-contextcon-dashboard=\"true\"");
+		} finally {
+			rmSync(outDir, { recursive: true, force: true });
+		}
 	});
 });
