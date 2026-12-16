@@ -1071,7 +1071,10 @@
 		"submitNext": "下一题",
 		"optionSelectedHint": "已选择选项，如需自定义请先取消选择",
 		"answered": "已选择",
-		"answeredViaChat": "已通过对话回答"
+		"answeredViaChat": "已通过对话回答",
+		"openuiBadge": "OpenUI 练习卡",
+		"showOpenuiSource": "查看 OpenUI",
+		"hideOpenuiSource": "隐藏 OpenUI"
 	},
 	"sidebar": {
 		"expand": "展开",
@@ -1178,6 +1181,7 @@
 		"演示": "演示"
 	},
 	"markdown": {
+		"openuiLabel": "OpenUI 交互卡片",
 		"preview": "预览",
 		"viewSource": "查看源码",
 		"splitView": "分屏查看",

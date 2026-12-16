@@ -1071,7 +1071,10 @@
 		"submitNext": "Next",
 		"optionSelectedHint": "Option selected; deselect to enter custom text",
 		"answered": "Selected",
-		"answeredViaChat": "Answered via chat"
+		"answeredViaChat": "Answered via chat",
+		"openuiBadge": "OpenUI Practice",
+		"showOpenuiSource": "View OpenUI",
+		"hideOpenuiSource": "Hide OpenUI"
 	},
 	"sidebar": {
 		"expand": "Expand",
@@ -1178,6 +1181,7 @@
 		"演示": "Presentation"
 	},
 	"markdown": {
+		"openuiLabel": "OpenUI Interactive Card",
 		"preview": "Preview",
 		"viewSource": "View source",
 		"splitView": "Split view",

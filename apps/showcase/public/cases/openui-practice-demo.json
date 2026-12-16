@@ -1,0 +1,48 @@
+{
+  "id": "openui-practice-demo",
+  "title": "OpenUI 交互式算法练习",
+  "titleEn": "Interactive Practice with OpenUI",
+  "description": "使用 @openuidev/react-lang 渲染的交互式练习卡示例（合成演示数据）。",
+  "tags": [
+    "OpenUI",
+    "合成示例",
+    "算法练习"
+  ],
+  "recordedAt": "2026-12-16",
+  "messageCount": 2,
+  "messages": [
+    {
+      "role": "user",
+      "content": "我想练习二分查找的时间复杂度，能出一道带即时反馈的交互题吗？",
+      "timestamp": 1797360000000
+    },
+    {
+      "role": "assistant",
+      "content": "好的！下面是用 **OpenUI** 实时生成的交互练习卡，你可以直接点选答案并提交：\n\n```openui\nprompt = PracticePrompt(\"对长度为 n 的有序数组执行二分查找，最坏情况下的时间复杂度是多少？\")\nopt_0 = PracticeOption(\"O(log n)\", \"每步将搜索区间折半，最多比较约 log2(n) 次\", false, false, 0)\nopt_1 = PracticeOption(\"O(n)\", \"从头到尾线性扫描全部元素\", false, false, 1)\nopt_2 = PracticeOption(\"O(1)\", \"只依赖数组长度的常数次访问\", false, false, 2)\noptionList = PracticeOptionList([opt_0, opt_1, opt_2])\nhint = StudyCallout(\"思路提示\", \"每次比较后，候选区间规模从 n 缩小到 n/2。\", \"tip\")\nnextPill = ActionPill(\"再练一道边界条件题\", \"请再出一道关于二分查找左右边界的练习题\")\nroot = PracticeCard(\"OpenUI 练习卡\", \"1 / 1\", [prompt, optionList, hint, nextPill], \"继续自由提问\", \"提交答案\", true, \"\")\n```",
+      "timestamp": 1797360001000
+    }
+  ],
+  "panels": {
+    "workspace": {
+      "workspaceId": "demo-workspace",
+      "name": "算法练习",
+      "initial": [
+        {
+          "path": "binary_search.py",
+          "content": "def binary_search(nums: list[int], target: int) -> int:\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+          "size": 258,
+          "updatedAt": "2026-12-16T00:00:00.000Z"
+        }
+      ],
+      "keyframes": []
+    },
+    "wiki": {
+      "keyframes": []
+    },
+    "profile": {
+      "firstEventAt": null,
+      "events": [],
+      "profile": null
+    }
+  }
+}

@@ -13,7 +13,9 @@
 		"noEmit": true,
 		"jsx": "react-jsx",
 		"paths": {
-			"@knomi-web/*": ["../knomi/web/src/*"]
+			"@knomi-web/*": ["../knomi/web/src/*"],
+			"zod": ["../../node_modules/zod"],
+			"zod/*": ["../../node_modules/zod/*"]
 		}
 	},
 	"include": ["src", "../knomi/web/src/custom-elements.d.ts"]

@@ -1,6 +1,19 @@
 {
   "cases": [
     {
+      "id": "openui-practice-demo",
+      "title": "OpenUI 交互式算法练习",
+      "titleEn": "Interactive Practice with OpenUI",
+      "description": "使用 @openuidev/react-lang 渲染的交互式练习卡示例（合成演示数据）。",
+      "tags": [
+        "OpenUI",
+        "合成示例",
+        "算法练习"
+      ],
+      "recordedAt": "2026-12-16",
+      "messageCount": 2
+    },
+    {
       "id": "learning-demo",
       "title": "从一个问题开始",
       "titleEn": "Start with a question",

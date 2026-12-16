@@ -1,153 +1,15 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
-import { Check } from "lucide-react";
-import type { PendingQuestion, QuestionAnswer, QuestionData, QuestionnaireResult } from "../types/chat.js";
+import { Renderer } from "@openuidev/react-lang";
+import type { PendingQuestion, QuestionAnswer, QuestionnaireResult } from "../types/chat.js";
 import { chatStore } from "../stores/chat-store.js";
-import { normalizeMarkdownMath } from "../utils/markdown-math.js";
-import { AnsweredQuestionCard, OptionRow } from "./chat/AnsweredQuestionCard.js";
+import { AnsweredQuestionCard } from "./chat/AnsweredQuestionCard.js";
+import { compilePendingQuestionToOpenUI, knomiOpenUiLibrary } from "./openui/practice-library.js";
 
 // Re-exported so existing import sites keep working; the component itself
 // lives in the pure chat/ module (no store/api imports allowed there).
 export { AnsweredQuestionCard };
-
-
-function QuestionTab({
-	q,
-	questionIndex,
-	answer,
-	onAnswer,
-	onDismiss,
-	focusedOption,
-	setFocusedOption,
-	customDraft,
-	onCustomDraftChange,
-}: {
-	q: QuestionData;
-	questionIndex: number;
-	answer: QuestionAnswer | undefined;
-	onAnswer: (a: QuestionAnswer) => void;
-	onDismiss: () => void;
-	focusedOption: number;
-	setFocusedOption: (i: number) => void;
-	customDraft: string;
-	onCustomDraftChange: (text: string) => void;
-}) {
-	const { t } = useTranslation();
-	const isMulti = q.multiSelect === true;
-	const hasPreview = q.options.some((o) => o.preview);
-	const selectedLabels = new Set(answer?.selected ?? (answer?.kind === "option" && answer.answer ? [answer.answer] : []));
-	// 选项优先：当前题已选了选项/多选时，文字输入框不生效
-	const hasOptionAnswer = answer?.kind === "option" || answer?.kind === "multi";
-
-	const handleOptionClick = (label: string) => {
-		const customAnswer = customDraft.trim();
-		if (isMulti) {
-			const next = new Set(selectedLabels);
-			if (next.has(label)) next.delete(label);
-			else next.add(label);
-			if (next.size === 0) {
-				// 多选全部脱选：有文字草稿则恢复文字答案，否则撤回答案。
-				if (customAnswer) {
-					onAnswer({ questionIndex, question: q.question, kind: "custom", answer: customAnswer });
-				} else {
-					onAnswer({ questionIndex, question: q.question, kind: "multi", answer: null, selected: [] });
-				}
-			} else {
-				onAnswer({
-					questionIndex,
-					question: q.question,
-					kind: "multi",
-					answer: null,
-					selected: Array.from(next),
-				});
-			}
-		} else {
-			// 单选：再次点击已选项 = 脱选，回到未答
-			if (selectedLabels.has(label)) {
-				if (customAnswer) {
-					onAnswer({ questionIndex, question: q.question, kind: "custom", answer: customAnswer });
-				} else {
-					onAnswer({ questionIndex, question: q.question, kind: "option", answer: null });
-				}
-			} else {
-				onAnswer({
-					questionIndex,
-					question: q.question,
-					kind: "option",
-					answer: label,
-					preview: q.options.find((o) => o.label === label)?.preview,
-				});
-			}
-		}
-	};
-
-	// 输入即作答：文字非空且未选选项时立刻同步为 custom 答案；清空则撤回。
-	// 草稿始终写入父组件（跨 tab 持久），但只在无选项答案时才成为正式答案。
-	const handleCustomChange = (text: string) => {
-		onCustomDraftChange(text);
-		if (hasOptionAnswer) return; // 选项优先，文字不生效
-		const trimmed = text.trim();
-		if (trimmed) {
-			onAnswer({ questionIndex, question: q.question, kind: "custom", answer: trimmed });
-		} else if (answer?.kind === "custom") {
-			// 文字清空：撤回 custom 作答
-			onAnswer({ questionIndex, question: q.question, kind: "custom", answer: null });
-		}
-	};
-
-	const preview = hasPreview ? q.options[focusedOption]?.preview : undefined;
-
-	return (
-		<div className="space-y-3">
-			<markdown-block className="text-sm font-medium text-[var(--knomi-text)]" content={normalizeMarkdownMath(q.question)} />
-
-			<div className={hasPreview ? "flex gap-3" : ""}>
-				<div className={`space-y-1.5 ${hasPreview ? "w-1/2" : ""}`}>
-					{q.options.map((opt, i) => (
-						<OptionRow
-							key={opt.label}
-							label={opt.label}
-							description={opt.description}
-							selected={selectedLabels.has(opt.label)}
-							multi={isMulti}
-							onSelect={() => handleOptionClick(opt.label)}
-							onFocus={() => setFocusedOption(i)}
-						/>
-					))}
-
-					<div className="flex flex-col gap-1 pt-1">
-						<input
-							type="text"
-							className={`min-w-0 flex-1 rounded-md border px-2.5 py-1.5 text-[13px] focus-visible:outline-none focus-visible:shadow-[var(--knomi-ring)] ${
-								hasOptionAnswer
-									? "cursor-not-allowed border-[var(--knomi-border)] bg-[var(--knomi-surface-muted)] text-[var(--knomi-text-subtle)]"
-									: "border-[var(--knomi-border)] bg-[var(--knomi-surface)] text-[var(--knomi-text)] focus-visible:border-[var(--knomi-focus-border)]"
-							}`}
-							placeholder={hasOptionAnswer ? t("question.optionSelectedHint") : t("question.typeSomething")}
-							value={customDraft}
-							disabled={hasOptionAnswer}
-							onChange={(e) => handleCustomChange(e.target.value)}
-						/>
-					</div>
-				</div>
-
-				{hasPreview && preview ? (
-					<div className="w-1/2 rounded-md border border-[var(--knomi-border)] bg-[var(--knomi-surface-muted)] p-3">
-						<pre className="whitespace-pre-wrap font-mono text-xs text-[var(--knomi-text)]">{preview}</pre>
-					</div>
-				) : null}
-			</div>
-
-			<button
-				className="text-xs text-[var(--knomi-text-subtle)] underline hover:text-[var(--knomi-text-muted)]"
-				onClick={onDismiss}
-			>
-				{t("question.chatAboutThis")}
-			</button>
-		</div>
-	);
-}
 
 export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 	const { t } = useTranslation();
@@ -158,6 +20,7 @@ export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 	const [focusedOptions, setFocusedOptions] = useState<number[]>(questions.map(() => 0));
 	// 每个 tab 的自定义文字草稿，提升到外层避免切换 tab 丢失
 	const [customDrafts, setCustomDrafts] = useState<Map<number, string>>(new Map());
+	const [showSource, setShowSource] = useState(false);
 
 	// Keep the card at its tallest observed height across question tabs.
 	// The dialog sits at the bottom of the conversation, so any height change
@@ -182,24 +45,21 @@ export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 		cardObserverRef.current = observer;
 	}, []);
 
-	const handleAnswer = useCallback(
-		(a: QuestionAnswer) => {
-			setAnswers((prev) => {
-				const next = new Map(prev);
-				// custom/option 答案被撤回（answer 为 null）视为未答，移出 Map。
-				// 否则 allAnswered 会把空答案误判为已答。
-				if ((a.kind === "custom" || a.kind === "option") && a.answer === null) {
-					next.delete(a.questionIndex);
-				} else if (a.kind === "multi" && (!a.selected || a.selected.length === 0)) {
-					next.delete(a.questionIndex);
-				} else {
-					next.set(a.questionIndex, a);
-				}
-				return next;
-			});
-		},
-		[],
-	);
+	const handleAnswer = useCallback((a: QuestionAnswer) => {
+		setAnswers((prev) => {
+			const next = new Map(prev);
+			// custom/option 答案被撤回（answer 为 null）视为未答，移出 Map。
+			// 否则 allAnswered 会把空答案误判为已答。
+			if ((a.kind === "custom" || a.kind === "option") && a.answer === null) {
+				next.delete(a.questionIndex);
+			} else if (a.kind === "multi" && (!a.selected || a.selected.length === 0)) {
+				next.delete(a.questionIndex);
+			} else {
+				next.set(a.questionIndex, a);
+			}
+			return next;
+		});
+	}, []);
 
 	const handleDismiss = useCallback(() => {
 		void chatStore.dismissQuestion(questionId);
@@ -210,31 +70,26 @@ export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 	const currentAnswered = answers.has(activeTab);
 	const canContinue = currentAnswered && (!isLast || answers.size === questions.length);
 
-	const handleClick = useCallback(() => {
+	const handleSubmitOrNext = useCallback(() => {
 		if (!canContinue) return;
 		if (isLast) {
-			// 最后一题（或单题）：提交全部题目的答案。
 			const result: QuestionnaireResult = {
 				answers: Array.from(answers.values()),
 				cancelled: false,
 			};
 			void chatStore.submitQuestionResponse(questionId, result);
 		} else {
-			// 暂存当前答案，跳到下一题
 			setActiveTab((prev) => Math.min(prev + 1, questions.length - 1));
 		}
-	}, [questionId, answers, canContinue, isLast]);
+	}, [questionId, answers, canContinue, isLast, questions.length]);
 
-	const setFocusedForTab = useCallback(
-		(tab: number, optionIdx: number) => {
-			setFocusedOptions((prev) => {
-				const next = [...prev];
-				next[tab] = optionIdx;
-				return next;
-			});
-		},
-		[],
-	);
+	const setFocusedForTab = useCallback((tab: number, optionIdx: number) => {
+		setFocusedOptions((prev) => {
+			const next = [...prev];
+			next[tab] = optionIdx;
+			return next;
+		});
+	}, []);
 
 	const setCustomDraftForTab = useCallback((tab: number, text: string) => {
 		setCustomDrafts((prev) => {
@@ -244,6 +99,146 @@ export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 		});
 	}, []);
 
+	const currentQuestion = questions[activeTab];
+	const currentCustomDraft = customDrafts.get(activeTab) ?? "";
+
+	const handleOptionSelect = useCallback(
+		(label: string) => {
+			if (!currentQuestion) return;
+			const answer = answers.get(activeTab);
+			const isMulti = currentQuestion.multiSelect === true;
+			const selectedLabels = new Set(
+				answer?.selected ?? (answer?.kind === "option" && answer.answer ? [answer.answer] : []),
+			);
+			const customAnswer = currentCustomDraft.trim();
+
+			if (isMulti) {
+				const next = new Set(selectedLabels);
+				if (next.has(label)) next.delete(label);
+				else next.add(label);
+				if (next.size === 0) {
+					if (customAnswer) {
+						handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "custom", answer: customAnswer });
+					} else {
+						handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "multi", answer: null, selected: [] });
+					}
+				} else {
+					handleAnswer({
+						questionIndex: activeTab,
+						question: currentQuestion.question,
+						kind: "multi",
+						answer: null,
+						selected: Array.from(next),
+					});
+				}
+			} else if (selectedLabels.has(label)) {
+				if (customAnswer) {
+					handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "custom", answer: customAnswer });
+				} else {
+					handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "option", answer: null });
+				}
+			} else {
+				handleAnswer({
+					questionIndex: activeTab,
+					question: currentQuestion.question,
+					kind: "option",
+					answer: label,
+					preview: currentQuestion.options.find((o) => o.label === label)?.preview,
+				});
+			}
+		},
+		[activeTab, answers, currentCustomDraft, currentQuestion, handleAnswer],
+	);
+
+	const handleCustomDraftChange = useCallback(
+		(text: string) => {
+			if (!currentQuestion) return;
+			setCustomDraftForTab(activeTab, text);
+			const answer = answers.get(activeTab);
+			const hasOptionAnswer = answer?.kind === "option" || answer?.kind === "multi";
+			if (hasOptionAnswer) return;
+			const trimmed = text.trim();
+			if (trimmed) {
+				handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "custom", answer: trimmed });
+			} else if (answer?.kind === "custom") {
+				handleAnswer({ questionIndex: activeTab, question: currentQuestion.question, kind: "custom", answer: null });
+			}
+		},
+		[activeTab, answers, currentQuestion, handleAnswer, setCustomDraftForTab],
+	);
+
+	const openuiSource = useMemo(
+		() =>
+			compilePendingQuestionToOpenUI({
+				pending,
+				activeTab,
+				answers,
+				focusedOption: focusedOptions[activeTab] ?? 0,
+				customDraft: currentCustomDraft,
+				canContinue,
+				isLast,
+				labels: {
+					badge: t("question.openuiBadge", "OpenUI 练习卡"),
+					placeholder: t("question.typeSomething"),
+					optionSelectedHint: t("question.optionSelectedHint"),
+					dismiss: t("question.chatAboutThis"),
+					submit: t("question.submit"),
+					submitNext: t("question.submitNext"),
+					sourceToggle: showSource
+						? t("question.hideOpenuiSource", "隐藏 OpenUI")
+						: t("question.showOpenuiSource", "查看 OpenUI"),
+				},
+			}),
+		[pending, activeTab, answers, focusedOptions, currentCustomDraft, canContinue, isLast, t, showSource],
+	);
+
+	const handleOpenUiAction = useCallback(
+		(event: { type?: string; params?: Record<string, unknown> }) => {
+			switch (event.type) {
+				case "select_tab": {
+					const idx = Number(event.params?.index);
+					if (Number.isInteger(idx) && idx >= 0 && idx < questions.length) {
+						setActiveTab(idx);
+					}
+					break;
+				}
+				case "select_option": {
+					const label = event.params?.label;
+					if (typeof label === "string") {
+						handleOptionSelect(label);
+					}
+					break;
+				}
+				case "focus_option": {
+					const idx = Number(event.params?.index);
+					if (Number.isInteger(idx) && idx >= 0) {
+						setFocusedForTab(activeTab, idx);
+					}
+					break;
+				}
+				case "custom_draft": {
+					const text = event.params?.text;
+					if (typeof text === "string") {
+						handleCustomDraftChange(text);
+					}
+					break;
+				}
+				case "submit":
+					handleSubmitOrNext();
+					break;
+				case "dismiss":
+					handleDismiss();
+					break;
+				case "toggle_source":
+					setShowSource((prev) => !prev);
+					break;
+				default:
+					break;
+			}
+		},
+		[activeTab, handleCustomDraftChange, handleDismiss, handleOptionSelect, handleSubmitOrNext, questions.length, setFocusedForTab],
+	);
+
 	return (
 		<motion.div
 			className="flex justify-start"
@@ -252,51 +247,17 @@ export function QuestionDialog({ pending }: { pending: PendingQuestion }) {
 			transition={{ duration: 0.3, ease: "easeOut" }}
 		>
 			<div ref={cardRef} className="w-full max-w-[36.5rem] rounded-lg border border-[var(--knomi-accent-soft)] bg-[var(--knomi-surface)] px-4 py-3 shadow-sm">
-				{questions.length > 1 ? (
-					<div className="mb-3 flex gap-1">
-						{questions.map((q, i) => (
-							<button
-								key={q.header}
-								className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-									activeTab === i
-										? "bg-[var(--knomi-accent-soft)] text-[var(--knomi-accent)]"
-										: "bg-[var(--knomi-surface-muted)] text-[var(--knomi-text-muted)] hover:bg-[var(--knomi-surface-muted)]"
-								}`}
-								onClick={() => setActiveTab(i)}
-							>
-								{q.header}
-								{answers.has(i) ? <Check size={12} strokeWidth={2.5} aria-hidden="true" /> : null}
-							</button>
-						))}
-					</div>
-				) : null}
-
-				<QuestionTab
-					q={questions[activeTab]}
-					questionIndex={activeTab}
-					answer={answers.get(activeTab)}
-					onAnswer={handleAnswer}
-					onDismiss={handleDismiss}
-					focusedOption={focusedOptions[activeTab]}
-					setFocusedOption={(i) => setFocusedForTab(activeTab, i)}
-					customDraft={customDrafts.get(activeTab) ?? ""}
-					onCustomDraftChange={(text) => setCustomDraftForTab(activeTab, text)}
+				<Renderer
+					response={openuiSource}
+					library={knomiOpenUiLibrary}
+					isStreaming={false}
+					onAction={handleOpenUiAction}
 				/>
-
-				<div className="mt-3 flex items-center justify-end gap-2">
-					{questions.length > 1 ? (
-						<span className="text-xs text-[var(--knomi-text-subtle)]">
-							{activeTab + 1} / {questions.length}
-						</span>
-					) : null}
-					<button
-						className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${ canContinue ? "knomi-primary-button" : "cursor-not-allowed bg-[var(--knomi-surface-muted)] text-[var(--knomi-text-subtle)]" }`}
-						disabled={!canContinue}
-						onClick={handleClick}
-					>
-						{isLast ? t("question.submit") : t("question.submitNext")}
-					</button>
-				</div>
+				{showSource ? (
+					<pre className="mt-3 overflow-x-auto rounded-md border border-[var(--knomi-border)] bg-[var(--knomi-surface-muted)] p-2.5 font-mono text-xs text-[var(--knomi-text)]">
+						{openuiSource}
+					</pre>
+				) : null}
 			</div>
 		</motion.div>
 	);

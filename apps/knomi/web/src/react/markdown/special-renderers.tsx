@@ -159,6 +159,7 @@ const GraphvizArtifactRenderer = lazyRenderer(() => import("./ArtifactRenderers.
 const PlantUmlArtifactRenderer = lazyRenderer(() => import("./ArtifactRenderers.js").then((module) => ({ default: module.PlantUmlArtifactRenderer })), ArtifactRendererFallback, ArtifactRendererLoadingFallback);
 const EChartsArtifactRenderer = lazyRenderer(() => import("./ArtifactRenderers.js").then((module) => ({ default: module.EChartsArtifactRenderer })), ArtifactRendererFallback, ArtifactRendererLoadingFallback);
 const MermaidArtifactRenderer = lazyRenderer(() => import("./MermaidArtifactRenderer.js").then((module) => ({ default: module.MermaidArtifactRenderer })), MermaidSourceFallback, MermaidRendererFallback);
+const OpenUiArtifactRenderer = lazyRenderer(() => import("./OpenUiArtifactRenderer.js").then((module) => ({ default: module.OpenUiArtifactRenderer })), ArtifactRendererFallback, ArtifactRendererLoadingFallback);
 
 const ECHARTS_SERIES_TYPES = new Set([
 	"bar",
@@ -218,5 +219,6 @@ export const SPECIAL_CODE_RENDERERS: CustomRenderer[] = [
 	{ language: ["dot", "graphviz"], component: GraphvizArtifactRenderer },
 	{ language: ["plantuml", "puml"], component: PlantUmlArtifactRenderer },
 	{ language: ["echarts", "echart"], component: EChartsArtifactRenderer },
+	{ language: ["openui", "openui-lang"], component: OpenUiArtifactRenderer },
 	{ language: "json", component: JsonCodeRenderer },
 ];
