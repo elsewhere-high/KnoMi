@@ -41,45 +41,45 @@
     <div>
       <span class="badge">ContextCon · Track 8: Do More with Fewer Tokens</span>
       <h1>KnoMi × Meko Shared Context Control Experiment</h1>
-      <p class="sub">12 paired runs per arm (24 total) across 3 KnoMi presets · Mode: Deterministic Offline Trace</p>
+      <p class="sub">12 paired runs per arm (24 total) across 3 KnoMi presets · Mode: Live Meko Cloud</p>
     </div>
   </div>
   <div class="kpis">
     <div class="kpi">
       <div class="kpi-label">Token Reduction (Meko vs Baseline)</div>
-      <div class="kpi-val">94.5%</div>
-      <div class="kpi-note">129,292 prompt tokens saved</div>
+      <div class="kpi-val">92.7%</div>
+      <div class="kpi-note">126,780 prompt tokens saved</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Total Tokens Used</div>
-      <div class="kpi-val">11,588</div>
-      <div class="kpi-note">vs 141,488 baseline</div>
+      <div class="kpi-val">14,100</div>
+      <div class="kpi-note">vs 141,600 baseline</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Average Turn Latency</div>
-      <div class="kpi-val">163 ms</div>
+      <div class="kpi-val">2185.5 ms</div>
       <div class="kpi-note">vs 455 ms baseline</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Recall@K Quality</div>
       <div class="kpi-val">100.0%</div>
-      <div class="kpi-note">vs 83.3% baseline · Cost $0.0232</div>
+      <div class="kpi-note">vs 83.3% baseline · Cost $0.0282</div>
     </div>
   </div>
   <div class="presets"><div class="preset-card">
   <div class="preset-name">lesson-plan</div>
-  <div class="preset-metric"><span>11,794</span> → <strong>969</strong> tok</div>
-  <div class="preset-sub">Saved 91.8% · 3 cross-agent handoffs</div>
+  <div class="preset-metric"><span>11,800</span> → <strong>1,175</strong> tok</div>
+  <div class="preset-sub">Saved 90% · 4 cross-agent handoffs</div>
 </div>
 <div class="preset-card">
   <div class="preset-name">ppt-creation</div>
-  <div class="preset-metric"><span>11,792</span> → <strong>967</strong> tok</div>
-  <div class="preset-sub">Saved 91.8% · 3 cross-agent handoffs</div>
+  <div class="preset-metric"><span>11,800</span> → <strong>1,175</strong> tok</div>
+  <div class="preset-sub">Saved 90% · 4 cross-agent handoffs</div>
 </div>
 <div class="preset-card">
   <div class="preset-name">scenario-explain</div>
-  <div class="preset-metric"><span>11,787</span> → <strong>962</strong> tok</div>
-  <div class="preset-sub">Saved 91.8% · 3 cross-agent handoffs</div>
+  <div class="preset-metric"><span>11,800</span> → <strong>1,175</strong> tok</div>
+  <div class="preset-sub">Saved 90% · 4 cross-agent handoffs</div>
 </div></div>
   <div class="card">
     <div class="toolbar">
@@ -111,19 +111,19 @@
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
   <td><code>js-event-loop</code></td>
-  <td>1,554</td>
-  <td>10,156</td>
-  <td>145 ms</td>
-  <td>$0.0031</td>
-  <td>—</td>
+  <td>1,154</td>
+  <td>10,556</td>
+  <td>2591 ms</td>
+  <td>$0.0023</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="ppt-creation">
   <td>#2</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>promise-errors</code></td>
-  <td>11,790</td>
+  <td><code>js-event-loop</code></td>
+  <td>11,794</td>
   <td>0</td>
   <td>455 ms</td>
   <td>$0.0236</td>
@@ -134,23 +134,23 @@
   <td>#2</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>promise-errors</code></td>
-  <td>1,570</td>
-  <td>10,160</td>
-  <td>163 ms</td>
-  <td>$0.0031</td>
-  <td>—</td>
+  <td><code>js-event-loop</code></td>
+  <td>1,174</td>
+  <td>10,556</td>
+  <td>2409 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="scenario-explain">
   <td>#3</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>async-syntax</code></td>
-  <td>11,812</td>
+  <td><code>js-event-loop</code></td>
+  <td>11,824</td>
   <td>0</td>
   <td>490 ms</td>
-  <td>$0.0236</td>
+  <td>$0.0237</td>
   <td>—</td>
   <td>PASS</td>
 </tr>
@@ -158,20 +158,20 @@
   <td>#3</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>async-syntax</code></td>
-  <td>1,582</td>
-  <td>10,168</td>
-  <td>181 ms</td>
-  <td>$0.0032</td>
-  <td>—</td>
+  <td><code>js-event-loop</code></td>
+  <td>1,194</td>
+  <td>10,556</td>
+  <td>2324 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="lesson-plan">
   <td>#4</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>forgetting</code></td>
-  <td>11,834</td>
+  <td><code>promise-errors</code></td>
+  <td>11,850</td>
   <td>0</td>
   <td>420 ms</td>
   <td>$0.0237</td>
@@ -182,20 +182,20 @@
   <td>#4</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>forgetting</code></td>
-  <td>794</td>
-  <td>10,976</td>
-  <td>145 ms</td>
-  <td>$0.0016</td>
-  <td>← lesson-plan</td>
+  <td><code>promise-errors</code></td>
+  <td>1,210</td>
+  <td>10,560</td>
+  <td>2066 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="ppt-creation">
   <td>#5</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>active-recall</code></td>
-  <td>11,736</td>
+  <td><code>promise-errors</code></td>
+  <td>11,760</td>
   <td>0</td>
   <td>455 ms</td>
   <td>$0.0235</td>
@@ -206,23 +206,23 @@
   <td>#5</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>active-recall</code></td>
-  <td>726</td>
-  <td>10,984</td>
-  <td>163 ms</td>
-  <td>$0.0014</td>
-  <td>← ppt-creation</td>
+  <td><code>promise-errors</code></td>
+  <td>1,150</td>
+  <td>10,560</td>
+  <td>2281 ms</td>
+  <td>$0.0023</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="scenario-explain">
   <td>#6</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>mixed-practice</code></td>
-  <td>11,766</td>
+  <td><code>promise-errors</code></td>
+  <td>11,790</td>
   <td>0</td>
   <td>490 ms</td>
-  <td>$0.0235</td>
+  <td>$0.0236</td>
   <td>—</td>
   <td>PASS</td>
 </tr>
@@ -230,20 +230,20 @@
   <td>#6</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>mixed-practice</code></td>
-  <td>746</td>
-  <td>10,984</td>
-  <td>181 ms</td>
-  <td>$0.0015</td>
-  <td>← scenario-explain</td>
+  <td><code>promise-errors</code></td>
+  <td>1,170</td>
+  <td>10,560</td>
+  <td>2092 ms</td>
+  <td>$0.0023</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="lesson-plan">
   <td>#7</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>ci-meaning</code></td>
-  <td>11,804</td>
+  <td><code>async-syntax</code></td>
+  <td>11,812</td>
   <td>0</td>
   <td>420 ms</td>
   <td>$0.0236</td>
@@ -254,20 +254,20 @@
   <td>#7</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>ci-meaning</code></td>
-  <td>774</td>
-  <td>10,976</td>
-  <td>145 ms</td>
-  <td>$0.0015</td>
-  <td>← lesson-plan</td>
+  <td><code>async-syntax</code></td>
+  <td>1,182</td>
+  <td>10,568</td>
+  <td>2028 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="ppt-creation">
   <td>#8</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>random-causality</code></td>
-  <td>11,830</td>
+  <td><code>async-syntax</code></td>
+  <td>11,842</td>
   <td>0</td>
   <td>455 ms</td>
   <td>$0.0237</td>
@@ -278,20 +278,20 @@
   <td>#8</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>random-causality</code></td>
-  <td>790</td>
-  <td>10,980</td>
-  <td>163 ms</td>
-  <td>$0.0016</td>
-  <td>← ppt-creation</td>
+  <td><code>async-syntax</code></td>
+  <td>1,202</td>
+  <td>10,568</td>
+  <td>2096 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="scenario-explain">
   <td>#9</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>third-variable</code></td>
-  <td>11,740</td>
+  <td><code>async-syntax</code></td>
+  <td>11,752</td>
   <td>0</td>
   <td>490 ms</td>
   <td>$0.0235</td>
@@ -302,19 +302,19 @@
   <td>#9</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>third-variable</code></td>
-  <td>730</td>
-  <td>10,980</td>
-  <td>181 ms</td>
-  <td>$0.0015</td>
-  <td>← scenario-explain</td>
+  <td><code>async-syntax</code></td>
+  <td>1,142</td>
+  <td>10,568</td>
+  <td>2043 ms</td>
+  <td>$0.0023</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="lesson-plan">
   <td>#10</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>ielts-flow</code></td>
+  <td><code>forgetting</code></td>
   <td>11,774</td>
   <td>0</td>
   <td>420 ms</td>
@@ -326,20 +326,20 @@
   <td>#10</td>
   <td><code>lesson-plan</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>ielts-flow</code></td>
-  <td>754</td>
-  <td>10,976</td>
-  <td>145 ms</td>
-  <td>$0.0015</td>
-  <td>← lesson-plan</td>
+  <td><code>forgetting</code></td>
+  <td>1,154</td>
+  <td>10,576</td>
+  <td>2106 ms</td>
+  <td>$0.0023</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="ppt-creation">
   <td>#11</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>tcp-window</code></td>
-  <td>11,810</td>
+  <td><code>forgetting</code></td>
+  <td>11,804</td>
   <td>0</td>
   <td>455 ms</td>
   <td>$0.0236</td>
@@ -350,20 +350,20 @@
   <td>#11</td>
   <td><code>ppt-creation</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>tcp-window</code></td>
-  <td>780</td>
-  <td>10,970</td>
-  <td>163 ms</td>
-  <td>$0.0016</td>
-  <td>← ppt-creation</td>
+  <td><code>forgetting</code></td>
+  <td>1,174</td>
+  <td>10,576</td>
+  <td>2115 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr>
 <tr data-mode="isolated-baseline" data-preset="scenario-explain">
   <td>#12</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-base">isolated-baseline</span></td>
-  <td><code>slow-start</code></td>
-  <td>11,828</td>
+  <td><code>forgetting</code></td>
+  <td>11,834</td>
   <td>0</td>
   <td>490 ms</td>
   <td>$0.0237</td>
@@ -374,12 +374,12 @@
   <td>#12</td>
   <td><code>scenario-explain</code></td>
   <td><span class="pill pill-meko">meko-shared-context</span></td>
-  <td><code>slow-start</code></td>
-  <td>788</td>
-  <td>10,982</td>
-  <td>181 ms</td>
-  <td>$0.0016</td>
-  <td>← scenario-explain</td>
+  <td><code>forgetting</code></td>
+  <td>1,194</td>
+  <td>10,576</td>
+  <td>2075 ms</td>
+  <td>$0.0024</td>
+  <td>← kb-seed</td>
   <td>PASS</td>
 </tr></tbody>
     </table>
