@@ -61,9 +61,10 @@ describe("KnoMi Meko ContextCon integration", () => {
 				seenConversationIds.push(args.conversation_id);
 			}
 			if (tool === "memory_add") {
-				const msgs = (args.messages as Array<{ content: string }>) ?? [];
+				expect(typeof args.text).toBe("string");
+				expect(typeof args.metadata).toBe("string");
 				storedMemories.push({
-					memory: msgs[0]?.content ?? "",
+					memory: String(args.text ?? ""),
 					agent_id: String(args.agent_id ?? ""),
 				});
 				return new Response(

@@ -278,7 +278,7 @@ export class MekoHttpMcpClient {
 				{
 					agent_id: opts.agentId,
 					title: opts.title,
-					metadata: opts.metadata ?? {},
+					metadata: JSON.stringify(opts.metadata ?? {}),
 				},
 			);
 			const id = res?.id ?? res?.conversation_id;
@@ -298,10 +298,10 @@ export class MekoHttpMcpClient {
 		metadata?: Record<string, unknown>;
 	}): Promise<unknown> {
 		return this.callTool("memory_add", {
-			messages: [{ role: "assistant", content: opts.text }],
+			text: opts.text,
 			agent_id: opts.agentId,
 			conversation_id: opts.conversationId,
-			metadata: opts.metadata ?? {},
+			metadata: JSON.stringify(opts.metadata ?? {}),
 		});
 	}
 
