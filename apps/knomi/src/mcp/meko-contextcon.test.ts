@@ -34,6 +34,7 @@ describe("KnoMi Meko ContextCon integration", () => {
 
 		const storedMemories: Array<{ memory: string; agent_id: string }> = [];
 		const seenHeaders: Array<Record<string, string>> = [];
+		const seenConversationIds: string[] = [];
 		const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
 			seenHeaders.push((init?.headers as Record<string, string>) ?? {});
 			const body = JSON.parse(String(init?.body ?? "{}")) as {
@@ -42,6 +43,23 @@ describe("KnoMi Meko ContextCon integration", () => {
 			};
 			const tool = body.params.name;
 			const args = body.params.arguments;
+			if (tool === "conversation_create") {
+				return new Response(
+					JSON.stringify({
+						jsonrpc: "2.0",
+						id: body.id,
+						result: {
+							structuredContent: {
+								result: { id: "550e8400-e29b-41d4-a716-446655440000" },
+							},
+						},
+					}),
+					{ status: 200 },
+				);
+			}
+			if (typeof args.conversation_id === "string") {
+				seenConversationIds.push(args.conversation_id);
+			}
 			if (tool === "memory_add") {
 				const msgs = (args.messages as Array<{ content: string }>) ?? [];
 				storedMemories.push({
@@ -110,6 +128,7 @@ describe("KnoMi Meko ContextCon integration", () => {
 
 		expect(seenHeaders[0]?.Authorization).toBe("Bearer mko_tkn_test");
 		expect(seenHeaders[0]?.["User-Agent"]).toBe(MEKO_CLIENT_USER_AGENT);
+		expect(seenConversationIds.every((id) => /^[0-9a-f-]{32,36}$/i.test(id))).toBe(true);
 		expect(summary.runsPerGroup).toBe(10);
 		expect(summary.presets).toEqual(CONTEXTCON_PRESET_IDS);
 		expect(summary.perPresetStats.length).toBe(3);

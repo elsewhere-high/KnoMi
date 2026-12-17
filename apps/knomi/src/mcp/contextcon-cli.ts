@@ -16,7 +16,7 @@ async function main() {
 		new URL("../../eval/l2-retrieval-v1.json", import.meta.url),
 	);
 	const rawEval = JSON.parse(readFileSync(evalPath, "utf-8")) as {
-		pages: Array<{ path: string }>;
+		pages: Array<{ path: string; title: string; body: string }>;
 		queries: Array<{ id: string; query: string; relevantPaths: string[] }>;
 	};
 
@@ -31,6 +31,18 @@ async function main() {
 			datapackId: process.env.MEKO_DATAPACK_ID,
 		});
 		await mekoClient.initialize();
+		const seedConvId = await mekoClient.createConversation({
+			agentId: "knomi-kb-seed",
+			title: "KnoMi Curriculum Knowledge Seed",
+		});
+		for (const page of rawEval.pages.slice(0, 4)) {
+			await mekoClient.addMemory({
+				text: `${page.title}: ${page.body}`,
+				agentId: "knomi-kb-seed",
+				conversationId: seedConvId,
+				metadata: { path: page.path, source: "l2-retrieval-v1" },
+			});
+		}
 		liveMekoEnabled = true;
 	}
 

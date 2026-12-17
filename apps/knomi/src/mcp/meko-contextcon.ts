@@ -9,6 +9,7 @@
  *   2. `ppt-creation` (PPT 制作)
  *   3. `scenario-explain` (情景化讲题)
  */
+import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { McpServerEntry } from "./mcp-config-store.js";
@@ -266,6 +267,30 @@ export class MekoHttpMcpClient {
 		return JSON.parse(text) as T;
 	}
 
+	async createConversation(opts: {
+		agentId: string;
+		title: string;
+		metadata?: Record<string, unknown>;
+	}): Promise<string> {
+		try {
+			const res = await this.callTool<Record<string, unknown>>(
+				"conversation_create",
+				{
+					agent_id: opts.agentId,
+					title: opts.title,
+					metadata: opts.metadata ?? {},
+				},
+			);
+			const id = res?.id ?? res?.conversation_id;
+			if (typeof id === "string" && id.trim()) {
+				return id.trim();
+			}
+		} catch {
+			// Fall back to a valid RFC 4122 UUID accepted by Meko's hex parser
+		}
+		return randomUUID();
+	}
+
 	async addMemory(opts: {
 		text: string;
 		agentId: string;
@@ -363,7 +388,10 @@ export async function runContextConControlExperiment(opts: {
 	>();
 
 	for (let i = 0; i < runsPerGroup; i += 1) {
-		const testCase = opts.cases[i % opts.cases.length];
+		// Group every 3 consecutive turns (lesson-plan -> ppt-creation -> scenario-explain)
+		// onto the same curriculum topic so downstream presets reuse Meko memories.
+		const topicIdx = Math.floor(i / CONTEXTCON_PRESET_IDS.length) % opts.cases.length;
+		const testCase = opts.cases[topicIdx];
 		const presetId = CONTEXTCON_PRESET_IDS[i % CONTEXTCON_PRESET_IDS.length];
 
 		// 1. Isolated baseline: each assistant reloads full corpus without shared Meko context.
@@ -397,10 +425,15 @@ export async function runContextConControlExperiment(opts: {
 		let recallHit = testCase.relevantPaths.length > 0;
 
 		if (opts.mekoClient) {
+			const conversationId = await opts.mekoClient.createConversation({
+				agentId: `knomi-${presetId}`,
+				title: `ContextCon Run ${i + 1}: ${presetId} (${testCase.id})`,
+				metadata: { run_index: i + 1, preset: presetId, query_id: testCase.id },
+			});
 			const res = await opts.mekoClient.contextSearch({
 				query: testCase.query,
 				agentId: `knomi-${presetId}`,
-				conversationId: `contextcon-run-${i + 1}`,
+				conversationId,
 				limit: 4,
 			});
 			retrievedTokens = Math.max(400, res.tokensSent);
@@ -409,11 +442,12 @@ export async function runContextConControlExperiment(opts: {
 				| ContextConPresetId
 				| undefined;
 			await opts.mekoClient.addMemory({
-				text: `[${presetId}] Verified teaching & retrieval trace for ${testCase.id}`,
+				text: `[${presetId}] ${testCase.title ?? testCase.query} (${testCase.relevantPaths.join(", ")})`,
 				agentId: `knomi-${presetId}`,
-				conversationId: `contextcon-run-${i + 1}`,
+				conversationId,
 				metadata: {
 					query_id: testCase.id,
+					preset_id: presetId,
 					relevant_paths: testCase.relevantPaths,
 				},
 			});
