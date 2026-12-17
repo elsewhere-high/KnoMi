@@ -136,4 +136,48 @@ describe("KnoMi Meko ContextCon integration", () => {
 			rmSync(outDir, { recursive: true, force: true });
 		}
 	});
+
+	it("parses text/event-stream SSE responses and propagates Mcp-Session-Id", async () => {
+		const seenSessionIds: Array<string | undefined> = [];
+		const sseFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+			const h = (init?.headers as Record<string, string>) ?? {};
+			seenSessionIds.push(h["Mcp-Session-Id"]);
+			const body = JSON.parse(String(init?.body ?? "{}")) as {
+				id: number;
+				method: string;
+			};
+			if (body.method === "initialize") {
+				return new Response(
+					`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { protocolVersion: "2025-03-26" } })}\n\n`,
+					{
+						status: 200,
+						headers: {
+							"Content-Type": "text/event-stream",
+							"Mcp-Session-Id": "sess-123",
+						},
+					},
+				);
+			}
+			return new Response(
+				`event: message\ndata: ${JSON.stringify({
+					jsonrpc: "2.0",
+					id: body.id,
+					result: { content: [{ type: "text", text: JSON.stringify({ ok: true }) }] },
+				})}\n\n`,
+				{
+					status: 200,
+					headers: { "Content-Type": "text/event-stream" },
+				},
+			);
+		}) as unknown as typeof fetch;
+
+		const client = new MekoHttpMcpClient({
+			bearerToken: "mko_tkn_test",
+			fetchFn: sseFetch,
+		});
+		await client.initialize();
+		const res = await client.datapackMetrics();
+		expect(res).toEqual({ ok: true });
+		expect(seenSessionIds).toEqual([undefined, "sess-123"]);
+	});
 });

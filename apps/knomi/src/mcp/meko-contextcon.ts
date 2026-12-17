@@ -134,6 +134,7 @@ export class MekoHttpMcpClient {
 	private readonly userAgent: string;
 	private readonly fetchFn: typeof fetch;
 	private rpcSeq = 0;
+	private sessionId?: string;
 
 	constructor(opts: MekoClientOptions = {}) {
 		this.url = opts.url ?? DEFAULT_MEKO_MCP_URL;
@@ -152,7 +153,44 @@ export class MekoHttpMcpClient {
 		if (this.bearerToken) {
 			headers.Authorization = `Bearer ${this.bearerToken}`;
 		}
+		if (this.sessionId) {
+			headers["Mcp-Session-Id"] = this.sessionId;
+		}
 		return headers;
+	}
+
+	private async parseRpcResponse<T>(res: Response): Promise<T> {
+		const sid = res.headers?.get?.("mcp-session-id");
+		if (sid) {
+			this.sessionId = sid;
+		}
+		const rawText = await res.text();
+		const trimmed = rawText.trim();
+		const ctype = res.headers?.get?.("content-type") ?? "";
+		if (
+			ctype.includes("text/event-stream") ||
+			trimmed.startsWith("event:") ||
+			trimmed.startsWith("data:")
+		) {
+			const dataPayloads: string[] = [];
+			for (const line of trimmed.split(/\r?\n/)) {
+				if (line.startsWith("data:")) {
+					const payload = line.slice(5).trim();
+					if (payload && payload !== "[DONE]") {
+						dataPayloads.push(payload);
+					}
+				}
+			}
+			for (let i = dataPayloads.length - 1; i >= 0; i -= 1) {
+				try {
+					return JSON.parse(dataPayloads[i]) as T;
+				} catch {
+					// keep scanning earlier data frames
+				}
+			}
+			throw new Error(`No valid JSON-RPC payload in SSE stream: ${trimmed.slice(0, 160)}`);
+		}
+		return JSON.parse(trimmed) as T;
 	}
 
 	async initialize(): Promise<unknown> {
@@ -174,7 +212,7 @@ export class MekoHttpMcpClient {
 		if (!res.ok) {
 			throw new Error(`Meko MCP initialize HTTP ${res.status}`);
 		}
-		return res.json();
+		return this.parseRpcResponse(res);
 	}
 
 	async callTool<T = unknown>(
@@ -201,14 +239,14 @@ export class MekoHttpMcpClient {
 		if (!res.ok) {
 			throw new Error(`Meko MCP HTTP ${res.status} calling ${toolName}`);
 		}
-		const data = (await res.json()) as {
+		const data = await this.parseRpcResponse<{
 			error?: { message?: string };
 			result?: {
 				isError?: boolean;
 				structuredContent?: { result?: unknown };
 				content?: Array<{ type?: string; text?: string }>;
 			};
-		};
+		}>(res);
 		if (data.error) {
 			throw new Error(data.error.message || `Meko RPC error in ${toolName}`);
 		}
